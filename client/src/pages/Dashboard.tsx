@@ -4,6 +4,7 @@ import AddBirthdayForm from "@/components/AddBirthdayForm";
 import ExcelImport from "@/components/ExcelImport";
 import BirthdayList from "@/components/BirthdayList";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import EmailSettings, { EmailSettingsData } from "@/components/EmailSettings";
 import Toast, { ToastType } from "@/components/Toast";
 
 interface Birthday {
@@ -51,6 +52,7 @@ export default function Dashboard({ userEmail, onLogout }: DashboardProps) {
   const [toasts, setToasts] = useState<
     { id: number; message: string; type: ToastType }[]
   >([]);
+  const [isSavingEmailSettings, setIsSavingEmailSettings] = useState(false);
 
   const showToast = useCallback((message: string, type: ToastType) => {
     const id = Date.now();
@@ -120,6 +122,15 @@ export default function Dashboard({ userEmail, onLogout }: DashboardProps) {
     );
   };
 
+  const handleSaveEmailSettings = async (settings: EmailSettingsData) => {
+    setIsSavingEmailSettings(true);
+    console.log("Saving email settings:", settings);
+    // todo: replace with API call
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    setIsSavingEmailSettings(false);
+    showToast("Configuración de email guardada correctamente", "success");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header userEmail={userEmail} onLogout={onLogout} />
@@ -132,6 +143,11 @@ export default function Dashboard({ userEmail, onLogout }: DashboardProps) {
               isLoading={isAddingBirthday}
             />
             <ExcelImport onImport={handleImportExcel} isLoading={isImporting} />
+            <EmailSettings
+              initialEmail={userEmail}
+              onSave={handleSaveEmailSettings}
+              isLoading={isSavingEmailSettings}
+            />
           </aside>
 
           <section>
