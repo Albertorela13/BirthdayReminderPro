@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Mail,
   Bell,
@@ -27,6 +27,9 @@ import { Separator } from "@/components/ui/separator";
 
 interface EmailSettingsProps {
   initialEmail?: string;
+  initialEnabled?: boolean;
+  initialTiming?: "same-day" | "day-before";
+  initialHour?: string;
   onSave: (settings: EmailSettingsData) => void;
   isLoading?: boolean;
 }
@@ -40,15 +43,25 @@ export interface EmailSettingsData {
 
 export default function EmailSettings({
   initialEmail = "",
+  initialEnabled = true,
+  initialTiming = "same-day",
+  initialHour = "08:00",
   onSave,
   isLoading = false,
 }: EmailSettingsProps) {
   const [email, setEmail] = useState(initialEmail);
-  const [enabled, setEnabled] = useState(true);
-  const [timing, setTiming] = useState<"same-day" | "day-before">("same-day");
-  const [hour, setHour] = useState("08:00");
+  const [enabled, setEnabled] = useState(initialEnabled);
+  const [timing, setTiming] = useState<"same-day" | "day-before">(initialTiming);
+  const [hour, setHour] = useState(initialHour);
   const [showPreview, setShowPreview] = useState(false);
   const [emailError, setEmailError] = useState("");
+
+  useEffect(() => {
+    setEmail(initialEmail);
+    setEnabled(initialEnabled);
+    setTiming(initialTiming);
+    setHour(initialHour);
+  }, [initialEmail, initialEnabled, initialTiming, initialHour]);
 
   const validateEmail = (email: string) => {
     if (!email.trim()) {
@@ -83,7 +96,7 @@ export default function EmailSettings({
   return (
     <Card>
       <CardHeader className="pb-4">
-        <CardTitle className="flex items-center justify-between">
+        <CardTitle className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-lg">
             <Mail className="h-5 w-5 text-primary" />
             Configuración de Email

@@ -8,11 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 interface AddBirthdayFormProps {
   onSubmit: (name: string, birthDate: string) => void;
   isLoading?: boolean;
+  showCard?: boolean;
 }
 
 export default function AddBirthdayForm({
   onSubmit,
   isLoading = false,
+  showCard = true,
 }: AddBirthdayFormProps) {
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -40,6 +42,64 @@ export default function AddBirthdayForm({
     }
   };
 
+  const formContent = (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="name">Nombre</Label>
+        <Input
+          id="name"
+          type="text"
+          placeholder="Nombre de la persona"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={errors.name ? "border-destructive" : ""}
+          data-testid="input-name"
+        />
+        {errors.name && (
+          <p className="text-xs text-destructive">{errors.name}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="birthDate">Fecha de Nacimiento</Label>
+        <Input
+          id="birthDate"
+          type="date"
+          value={birthDate}
+          onChange={(e) => setBirthDate(e.target.value)}
+          className={errors.birthDate ? "border-destructive" : ""}
+          data-testid="input-birthdate"
+        />
+        {errors.birthDate && (
+          <p className="text-xs text-destructive">{errors.birthDate}</p>
+        )}
+      </div>
+
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={isLoading}
+        data-testid="button-add-birthday"
+      >
+        {isLoading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Guardando...
+          </>
+        ) : (
+          <>
+            <Plus className="mr-2 h-4 w-4" />
+            Añadir Cumpleaños
+          </>
+        )}
+      </Button>
+    </form>
+  );
+
+  if (!showCard) {
+    return formContent;
+  }
+
   return (
     <Card className="sticky top-20">
       <CardHeader className="pb-4">
@@ -48,59 +108,7 @@ export default function AddBirthdayForm({
           Añadir Cumpleaños
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Nombre</Label>
-            <Input
-              id="name"
-              type="text"
-              placeholder="Nombre de la persona"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className={errors.name ? "border-destructive" : ""}
-              data-testid="input-name"
-            />
-            {errors.name && (
-              <p className="text-xs text-destructive">{errors.name}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="birthDate">Fecha de Nacimiento</Label>
-            <Input
-              id="birthDate"
-              type="date"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-              className={errors.birthDate ? "border-destructive" : ""}
-              data-testid="input-birthdate"
-            />
-            {errors.birthDate && (
-              <p className="text-xs text-destructive">{errors.birthDate}</p>
-            )}
-          </div>
-
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={isLoading}
-            data-testid="button-add-birthday"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Guardando...
-              </>
-            ) : (
-              <>
-                <Plus className="mr-2 h-4 w-4" />
-                Añadir Cumpleaños
-              </>
-            )}
-          </Button>
-        </form>
-      </CardContent>
+      <CardContent>{formContent}</CardContent>
     </Card>
   );
 }

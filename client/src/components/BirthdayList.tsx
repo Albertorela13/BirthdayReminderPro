@@ -45,7 +45,7 @@ function getDaysUntilBirthday(birthDate: string): number {
 }
 
 export default function BirthdayList({
-  birthdays,
+  birthdays = [],
   onDelete,
   onAddClick,
 }: BirthdayListProps) {

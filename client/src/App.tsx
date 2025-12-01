@@ -6,15 +6,47 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
+import AddBirthdayPage from "@/pages/AddBirthdayPage";
+import EmailSettingsPage from "@/pages/EmailSettingsPage";
 import AuthPage from "@/pages/Auth";
+import { EmailSettingsData } from "@/components/EmailSettings";
+
+interface Birthday {
+  id: number;
+  name: string;
+  birthDate: string;
+}
+
+// todo: remove mock data
+const getMockBirthdays = (): Birthday[] => {
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  const inThreeDays = new Date(today);
+  inThreeDays.setDate(today.getDate() + 3);
+  const inThreeDaysStr = `${inThreeDays.getFullYear()}-${String(inThreeDays.getMonth() + 1).padStart(2, "0")}-${String(inThreeDays.getDate()).padStart(2, "0")}`;
+
+  const inTenDays = new Date(today);
+  inTenDays.setDate(today.getDate() + 10);
+  const inTenDaysStr = `${inTenDays.getFullYear()}-${String(inTenDays.getMonth() + 1).padStart(2, "0")}-${String(inTenDays.getDate()).padStart(2, "0")}`;
+
+  return [
+    { id: 1, name: "María García", birthDate: todayStr },
+    { id: 2, name: "Juan Pérez", birthDate: inThreeDaysStr },
+    { id: 3, name: "Ana Martínez", birthDate: inTenDaysStr },
+    { id: 4, name: "Carlos López", birthDate: "1990-03-15" },
+    { id: 5, name: "Laura Sánchez", birthDate: "1988-07-22" },
+  ];
+};
 
 function App() {
   // todo: replace with actual session management
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [birthdays, setBirthdays] = useState<Birthday[]>(getMockBirthdays());
+  const [emailSettings, setEmailSettings] = useState<EmailSettingsData | undefined>();
 
   useEffect(() => {
-    // Check for saved session
     const savedEmail = localStorage.getItem("userEmail");
     if (savedEmail) {
       setIsAuthenticated(true);
@@ -34,6 +66,41 @@ function App() {
     localStorage.removeItem("userEmail");
   };
 
+  // todo: replace with API calls
+  const handleAddBirthday = async (name: string, birthDate: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const newBirthday: Birthday = {
+      id: Date.now(),
+      name,
+      birthDate,
+    };
+    setBirthdays((prev) => [...prev, newBirthday]);
+  };
+
+  const handleDeleteBirthday = async (id: number) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setBirthdays((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  const handleImportExcel = async (file: File): Promise<number> => {
+    console.log("Importing file:", file.name);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const mockImportedBirthdays: Birthday[] = [
+      { id: Date.now(), name: "Pedro Ruiz", birthDate: "1992-04-18" },
+      { id: Date.now() + 1, name: "Elena Torres", birthDate: "1985-11-30" },
+    ];
+
+    setBirthdays((prev) => [...prev, ...mockImportedBirthdays]);
+    return mockImportedBirthdays.length;
+  };
+
+  const handleSaveEmailSettings = async (settings: EmailSettingsData) => {
+    console.log("Saving email settings:", settings);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    setEmailSettings(settings);
+  };
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -41,7 +108,28 @@ function App() {
         {isAuthenticated && userEmail ? (
           <Switch>
             <Route path="/">
-              <Dashboard userEmail={userEmail} onLogout={handleLogout} />
+              <Dashboard
+                userEmail={userEmail}
+                onLogout={handleLogout}
+                birthdays={birthdays}
+                onDeleteBirthday={handleDeleteBirthday}
+              />
+            </Route>
+            <Route path="/add">
+              <AddBirthdayPage
+                userEmail={userEmail}
+                onLogout={handleLogout}
+                onAddBirthday={handleAddBirthday}
+                onImportExcel={handleImportExcel}
+              />
+            </Route>
+            <Route path="/email">
+              <EmailSettingsPage
+                userEmail={userEmail}
+                onLogout={handleLogout}
+                onSaveSettings={handleSaveEmailSettings}
+                currentSettings={emailSettings}
+              />
             </Route>
             <Route component={NotFound} />
           </Switch>
