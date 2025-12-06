@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Menu, X, Plus, Mail, LogOut, Cake } from "lucide-react";
+import { Menu, X, Plus, Mail, LogOut, Cake, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useLanguage, Language } from "@/lib/i18n";
 
 interface HeaderProps {
   userEmail: string;
@@ -27,14 +28,20 @@ function getInitials(email: string): string {
 export default function Header({ userEmail, onLogout }: HeaderProps) {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { language, setLanguage, t } = useLanguage();
   const initials = getInitials(userEmail);
 
   const navItems = [
-    { href: "/add", label: "Añadir", icon: Plus },
-    { href: "/email", label: "Email", icon: Mail },
+    { href: "/add", label: t.header.addBirthday, icon: Plus },
+    { href: "/email", label: t.header.emailSettings, icon: Mail },
   ];
 
   const isActive = (path: string) => location === path;
+
+  const languageOptions: { value: Language; label: string; flag: string }[] = [
+    { value: "es", label: "Español", flag: "🇪🇸" },
+    { value: "en", label: "English (UK)", flag: "🇬🇧" },
+  ];
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -47,7 +54,7 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
             <Cake className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="hidden sm:inline">Cumpleaños</span>
+          <span className="hidden sm:inline">{t.common.appName}</span>
         </button>
 
         <nav className="hidden items-center gap-1 md:flex">
@@ -58,7 +65,7 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
               size="sm"
               className="gap-2"
               onClick={() => setLocation(item.href)}
-              data-testid={`nav-${item.label.toLowerCase()}`}
+              data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
             >
               <item.icon className="h-4 w-4" />
               {item.label}
@@ -67,7 +74,29 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="ml-2" data-testid="button-account">
+              <Button variant="ghost" size="sm" className="gap-2 ml-1" data-testid="button-language">
+                <Globe className="h-4 w-4" />
+                <span className="text-xs">{language === "es" ? "ES" : "EN"}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {languageOptions.map((option) => (
+                <DropdownMenuItem
+                  key={option.value}
+                  onClick={() => setLanguage(option.value)}
+                  className={language === option.value ? "bg-accent" : ""}
+                  data-testid={`language-${option.value}`}
+                >
+                  <span className="mr-2">{option.flag}</span>
+                  {option.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="ml-1" data-testid="button-account">
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="bg-primary text-primary-foreground text-xs">
                     {initials}
@@ -78,7 +107,7 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
             <DropdownMenuContent align="end" className="w-56">
               <div className="px-2 py-1.5">
                 <p className="text-sm font-medium">{userEmail}</p>
-                <p className="text-xs text-muted-foreground">Tu cuenta</p>
+                <p className="text-xs text-muted-foreground">{t.header.yourAccount}</p>
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -87,26 +116,30 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
                 data-testid="button-logout"
               >
                 <LogOut className="mr-2 h-4 w-4" />
-                Cerrar sesión
+                {t.header.logout}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </nav>
 
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon"
-          className="md:hidden"
+          className="md:hidden border-2 border-primary bg-primary/10"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           data-testid="button-mobile-menu"
         >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileMenuOpen ? (
+            <X className="h-6 w-6 text-primary" />
+          ) : (
+            <Menu className="h-6 w-6 text-primary" />
+          )}
         </Button>
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-t border-border bg-background md:hidden">
-          <nav className="mx-auto max-w-6xl px-4 py-3 space-y-1">
+        <div className="border-t-2 border-primary bg-card shadow-lg md:hidden">
+          <nav className="mx-auto max-w-6xl px-4 py-4 space-y-2">
             {navItems.map((item) => (
               <button
                 key={item.href}
@@ -114,27 +147,51 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
                   setMobileMenuOpen(false);
                   setLocation(item.href);
                 }}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-base font-medium transition-colors ${
                   isActive(item.href)
-                    ? "bg-secondary text-secondary-foreground"
-                    : "hover-elevate"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary/50 hover:bg-secondary"
                 }`}
-                data-testid={`mobile-nav-${item.label.toLowerCase()}`}
+                data-testid={`mobile-nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
               >
-                <item.icon className="h-4 w-4" />
+                <item.icon className="h-5 w-5" />
                 {item.label}
               </button>
             ))}
+
+            <div className="border-t border-border pt-3 mt-3">
+              <p className="px-4 py-1 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                {t.common.language}
+              </p>
+              <div className="flex gap-2 px-4 py-2">
+                {languageOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    onClick={() => setLanguage(option.value)}
+                    className={`flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      language === option.value
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary/50 hover:bg-secondary"
+                    }`}
+                    data-testid={`mobile-language-${option.value}`}
+                  >
+                    <span>{option.flag}</span>
+                    <span>{option.value === "es" ? "ES" : "EN"}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             
-            <div className="border-t border-border pt-2 mt-2">
-              <div className="flex items-center gap-3 px-3 py-2">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+            <div className="border-t border-border pt-3 mt-3">
+              <div className="flex items-center gap-3 px-4 py-2">
+                <Avatar className="h-10 w-10">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                   <p className="text-sm font-medium">{userEmail}</p>
+                  <p className="text-xs text-muted-foreground">{t.header.yourAccount}</p>
                 </div>
               </div>
               <button
@@ -142,11 +199,11 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
                   setMobileMenuOpen(false);
                   onLogout();
                 }}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-destructive hover-elevate"
+                className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-base font-medium text-destructive bg-destructive/10 hover:bg-destructive/20 transition-colors mt-2"
                 data-testid="mobile-button-logout"
               >
-                <LogOut className="h-4 w-4" />
-                Cerrar sesión
+                <LogOut className="h-5 w-5" />
+                {t.header.logout}
               </button>
             </div>
           </nav>

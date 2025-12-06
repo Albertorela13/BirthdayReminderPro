@@ -1,0 +1,149 @@
+# Birthday Reminder Application
+
+## Overview
+
+This is a full-stack birthday reminder application built with React (frontend), Express (backend), and PostgreSQL (database via Drizzle ORM). The application helps users track and manage birthdays for friends, family, and colleagues, with email notification capabilities. It features a modern, dark-mode interface inspired by productivity tools like Linear and Notion, using shadcn/ui components built on Radix UI primitives.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- **React 18** with TypeScript for type-safe component development
+- **Vite** as the build tool and development server with HMR (Hot Module Replacement)
+- **Wouter** for lightweight client-side routing instead of React Router
+
+**UI Component System**
+- **shadcn/ui** component library (New York style variant) with Radix UI primitives
+- **Tailwind CSS** for utility-first styling with custom design tokens
+- **CSS Variables** for theming support (light/dark mode)
+- Components are aliased via `@/components` path mapping
+
+**State Management**
+- **TanStack Query (React Query)** for server state management and data fetching
+- Local component state with React hooks for UI state
+- Custom language context provider for internationalization (Spanish/English)
+
+**Design System**
+- Custom color system with HSL-based CSS variables
+- Neutral base color scheme with support for semantic colors (primary, secondary, destructive, etc.)
+- Custom border radius values (9px, 6px, 3px)
+- Typography using Inter font from Google Fonts CDN
+- Responsive design with mobile-first approach
+
+**Key Features**
+- Birthday list with filtering by tag (family, friends, work, other) and time period
+- Add/edit birthday forms with validation
+- Excel import functionality for bulk birthday uploads
+- Email settings configuration for notification preferences
+- Authentication system (login/register)
+- Toast notifications for user feedback
+- Multi-language support (Spanish/English)
+
+### Backend Architecture
+
+**Server Framework**
+- **Express.js** with TypeScript for API endpoints
+- Custom middleware for request logging with timestamps
+- Static file serving for production builds
+- Session-based authentication (infrastructure in place)
+
+**Development vs Production**
+- Development mode uses Vite middleware for HMR
+- Production mode serves pre-built static assets from `dist/public`
+- Environment-aware configuration via `NODE_ENV`
+
+**Build Process**
+- **esbuild** for server-side bundling with selective dependency bundling
+- Allowlist approach for bundling specific dependencies (reduces syscalls for cold starts)
+- Client built separately via Vite
+
+**API Structure**
+- Routes prefixed with `/api`
+- Storage interface abstraction for data operations
+- Currently implements in-memory storage (`MemStorage`) as a placeholder
+- Designed to be swapped with database-backed storage implementation
+
+**Storage Layer**
+- Interface-based design (`IStorage`) for flexibility
+- Methods for user CRUD operations (getUser, getUserByUsername, createUser)
+- Ready to integrate with Drizzle ORM for PostgreSQL persistence
+
+### Data Storage
+
+**Database Setup**
+- **Drizzle ORM** configured for PostgreSQL dialect
+- **Neon Database** serverless driver (`@neondatabase/serverless`)
+- Migration files stored in `./migrations` directory
+- Schema defined in `shared/schema.ts`
+
+**Schema Design**
+- **Users table**: Basic user authentication with username/password
+- Uses `gen_random_uuid()` for primary keys
+- Zod integration via `drizzle-zod` for runtime validation
+- Shared schema between client and server via `@shared` alias
+
+**Database Connection**
+- Connection configured via `DATABASE_URL` environment variable
+- Drizzle Kit configured for schema push (`db:push` script)
+
+### Authentication & Authorization
+
+**Authentication Strategy**
+- Infrastructure includes Passport.js and express-session dependencies
+- Session store options: `connect-pg-simple` (PostgreSQL) or `memorystore` (development)
+- JWT support available via `jsonwebtoken` dependency
+- Currently mock authentication in frontend - ready for backend implementation
+
+### External Dependencies
+
+**Database & ORM**
+- PostgreSQL (via Neon serverless)
+- Drizzle ORM for query building and migrations
+- Drizzle Kit for schema management
+
+**UI Component Libraries**
+- Radix UI primitives (20+ component packages)
+- Tailwind CSS with PostCSS and Autoprefixer
+- Lucide React for icons
+- class-variance-authority (CVA) for component variants
+- embla-carousel-react for carousel functionality
+- react-day-picker for calendar/date selection
+
+**Form Management & Validation**
+- React Hook Form with Hookform Resolvers
+- Zod for schema validation
+- zod-validation-error for user-friendly error messages
+
+**Utilities**
+- date-fns for date manipulation
+- clsx and tailwind-merge for className utilities
+- nanoid for unique ID generation
+
+**Email Notifications**
+- nodemailer dependency included (not yet implemented)
+- Email settings UI complete with timing and notification preferences
+
+**Development Tools**
+- Replit-specific plugins for error overlay, cartographer, and dev banner
+- TypeScript with strict mode enabled
+- Source map support via @jridgewell/trace-mapping
+
+**Potential Integrations** (dependencies present but not actively used)
+- Stripe for payments
+- Google Generative AI
+- OpenAI
+- WebSocket (ws)
+- Excel processing (xlsx)
+- File uploads (multer)
+- Rate limiting (express-rate-limit)
+
+**Build & Deployment**
+- Production build creates single CJS bundle for server
+- Client assets bundled separately
+- External dependencies not in allowlist remain as node_modules references
+- Scripts: `dev` (development), `build` (production), `start` (run production), `db:push` (schema sync)

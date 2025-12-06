@@ -1,19 +1,23 @@
 import { useState, useCallback } from "react";
 import Header from "@/components/Header";
 import BirthdayList from "@/components/BirthdayList";
-import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import EditBirthdayDialog from "@/components/EditBirthdayDialog";
 import Toast, { ToastType } from "@/components/Toast";
+import { BirthdayTag } from "@/components/BirthdayCard";
+import { useLanguage } from "@/lib/i18n";
 
 interface Birthday {
   id: number;
   name: string;
   birthDate: string;
+  tag: BirthdayTag;
 }
 
 interface DashboardProps {
   userEmail: string;
   onLogout: () => void;
   birthdays: Birthday[];
+  onUpdateBirthday: (id: number, name: string, birthDate: string, tag: BirthdayTag) => Promise<void>;
   onDeleteBirthday: (id: number) => Promise<void>;
 }
 
@@ -21,13 +25,14 @@ export default function Dashboard({
   userEmail,
   onLogout,
   birthdays,
+  onUpdateBirthday,
   onDeleteBirthday,
 }: DashboardProps) {
-  const [deleteDialog, setDeleteDialog] = useState<{
+  const { t } = useLanguage();
+  const [editDialog, setEditDialog] = useState<{
     open: boolean;
     birthday: Birthday | null;
   }>({ open: false, birthday: null });
-  const [isDeleting, setIsDeleting] = useState(false);
   const [toasts, setToasts] = useState<
     { id: number; message: string; type: ToastType }[]
   >([]);
@@ -41,28 +46,28 @@ export default function Dashboard({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleDeleteClick = (id: number) => {
+  const handleCardClick = (id: number) => {
     const birthday = birthdays.find((b) => b.id === id);
     if (birthday) {
-      setDeleteDialog({ open: true, birthday });
+      setEditDialog({ open: true, birthday });
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteDialog.birthday) return;
-
-    setIsDeleting(true);
+  const handleSave = async (id: number, name: string, birthDate: string, tag: BirthdayTag) => {
     try {
-      await onDeleteBirthday(deleteDialog.birthday.id);
-      showToast(
-        `Cumpleaños de ${deleteDialog.birthday.name} eliminado`,
-        "success"
-      );
+      await onUpdateBirthday(id, name, birthDate, tag);
+      showToast(t.editDialog.updateSuccess, "success");
     } catch {
-      showToast("Error al eliminar el cumpleaños", "error");
-    } finally {
-      setIsDeleting(false);
-      setDeleteDialog({ open: false, birthday: null });
+      showToast("Error", "error");
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    try {
+      await onDeleteBirthday(id);
+      showToast(t.editDialog.deleteSuccess, "success");
+    } catch {
+      showToast("Error", "error");
     }
   };
 
@@ -73,18 +78,18 @@ export default function Dashboard({
       <main className="mx-auto max-w-4xl px-4 py-8 md:px-8">
         <BirthdayList
           birthdays={birthdays}
-          onDelete={handleDeleteClick}
+          onCardClick={handleCardClick}
         />
       </main>
 
-      <DeleteConfirmDialog
-        open={deleteDialog.open}
+      <EditBirthdayDialog
+        birthday={editDialog.birthday}
+        open={editDialog.open}
         onOpenChange={(open) =>
-          setDeleteDialog((prev) => ({ ...prev, open }))
+          setEditDialog((prev) => ({ ...prev, open }))
         }
-        onConfirm={handleConfirmDelete}
-        name={deleteDialog.birthday?.name || ""}
-        isLoading={isDeleting}
+        onSave={handleSave}
+        onDelete={handleDelete}
       />
 
       {toasts.map((toast, index) => (

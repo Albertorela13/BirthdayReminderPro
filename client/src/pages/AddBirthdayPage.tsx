@@ -7,11 +7,13 @@ import Toast, { ToastType } from "@/components/Toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserPlus, FileSpreadsheet } from "lucide-react";
+import { BirthdayTag } from "@/components/BirthdayCard";
+import { useLanguage } from "@/lib/i18n";
 
 interface AddBirthdayPageProps {
   userEmail: string;
   onLogout: () => void;
-  onAddBirthday: (name: string, birthDate: string) => Promise<void>;
+  onAddBirthday: (name: string, birthDate: string, tag: BirthdayTag) => Promise<void>;
   onImportExcel: (file: File) => Promise<number>;
 }
 
@@ -21,6 +23,7 @@ export default function AddBirthdayPage({
   onAddBirthday,
   onImportExcel,
 }: AddBirthdayPageProps) {
+  const { t } = useLanguage();
   const [, setLocation] = useLocation();
   const [isAddingBirthday, setIsAddingBirthday] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -37,14 +40,14 @@ export default function AddBirthdayPage({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleAddBirthday = async (name: string, birthDate: string) => {
+  const handleAddBirthday = async (name: string, birthDate: string, tag: BirthdayTag) => {
     setIsAddingBirthday(true);
     try {
-      await onAddBirthday(name, birthDate);
-      showToast(`Cumpleaños de ${name} añadido correctamente`, "success");
+      await onAddBirthday(name, birthDate, tag);
+      showToast(t.addBirthday.addedSuccess, "success");
       setTimeout(() => setLocation("/"), 1500);
     } catch {
-      showToast("Error al añadir el cumpleaños", "error");
+      showToast("Error", "error");
     } finally {
       setIsAddingBirthday(false);
     }
@@ -54,10 +57,10 @@ export default function AddBirthdayPage({
     setIsImporting(true);
     try {
       const count = await onImportExcel(file);
-      showToast(`${count} cumpleaños importados correctamente`, "success");
+      showToast(`${count} ${t.import.contactsImported}`, "success");
       setTimeout(() => setLocation("/"), 1500);
     } catch {
-      showToast("Error al importar el archivo", "error");
+      showToast("Error", "error");
     } finally {
       setIsImporting(false);
     }
@@ -70,18 +73,18 @@ export default function AddBirthdayPage({
       <main className="mx-auto max-w-xl px-4 py-8 md:px-8">
         <Card>
           <CardHeader className="pb-4">
-            <CardTitle className="text-xl">Añadir Cumpleaños</CardTitle>
+            <CardTitle className="text-xl">{t.addBirthday.title}</CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="manual" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-6">
                 <TabsTrigger value="manual" className="gap-2" data-testid="tab-manual">
                   <UserPlus className="h-4 w-4" />
-                  Manual
+                  {t.addBirthday.manualTab}
                 </TabsTrigger>
                 <TabsTrigger value="excel" className="gap-2" data-testid="tab-excel">
                   <FileSpreadsheet className="h-4 w-4" />
-                  Importar Excel
+                  {t.addBirthday.importTab}
                 </TabsTrigger>
               </TabsList>
               

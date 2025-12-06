@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Upload, FileSpreadsheet, X, Loader2, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLanguage } from "@/lib/i18n";
 
 interface ExcelImportProps {
   onImport: (file: File) => void;
@@ -14,6 +15,7 @@ export default function ExcelImport({
   isLoading = false,
   showCard = true,
 }: ExcelImportProps) {
+  const { t } = useLanguage();
   const [dragActive, setDragActive] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importSuccess, setImportSuccess] = useState(false);
@@ -126,7 +128,7 @@ export default function ExcelImport({
               </Button>
             </div>
             {importSuccess ? (
-              <p className="text-sm text-green-500">Importado correctamente</p>
+              <p className="text-sm text-green-500">{t.import.success}</p>
             ) : (
               <Button
                 onClick={(e) => {
@@ -139,12 +141,12 @@ export default function ExcelImport({
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Importando...
+                    {t.import.importing}
                   </>
                 ) : (
                   <>
                     <Upload className="mr-2 h-4 w-4" />
-                    Importar
+                    {t.import.importButton}
                   </>
                 )}
               </Button>
@@ -155,10 +157,10 @@ export default function ExcelImport({
             <Upload className="mx-auto h-8 w-8 text-muted-foreground" />
             <div>
               <p className="text-sm font-medium">
-                Arrastra tu archivo aquí o haz clic para seleccionar
+                {t.import.dragDrop}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Formatos: .xlsx, .xls
+                {t.import.supportedFormats}
               </p>
             </div>
           </div>
@@ -167,8 +169,7 @@ export default function ExcelImport({
 
       <div className="mt-4 rounded-md bg-muted/50 p-3">
         <p className="text-xs text-muted-foreground">
-          El archivo debe tener columnas: <strong>Nombre</strong> y{" "}
-          <strong>Fecha de Nacimiento</strong> (formato: DD/MM/AAAA o AAAA-MM-DD)
+          {t.import.description}
         </p>
       </div>
     </>
@@ -183,7 +184,7 @@ export default function ExcelImport({
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center gap-2 text-lg">
           <FileSpreadsheet className="h-5 w-5 text-primary" />
-          Importar desde Excel
+          {t.import.title}
         </CardTitle>
       </CardHeader>
       <CardContent>{content}</CardContent>

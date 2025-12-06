@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Loader2, Eye, EyeOff, Cake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLanguage } from "@/lib/i18n";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -20,6 +21,7 @@ export default function AuthForm({
   isLoading = false,
   error,
 }: AuthFormProps) {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -34,19 +36,19 @@ export default function AuthForm({
     const newErrors: typeof errors = {};
 
     if (!email.trim()) {
-      newErrors.email = "El email es requerido";
+      newErrors.email = t.validation.required;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Email inválido";
+      newErrors.email = t.validation.invalidEmail;
     }
 
     if (!password) {
-      newErrors.password = "La contraseña es requerida";
+      newErrors.password = t.validation.required;
     } else if (password.length < 6) {
-      newErrors.password = "La contraseña debe tener al menos 6 caracteres";
+      newErrors.password = t.validation.minChars;
     }
 
     if (mode === "register" && password !== confirmPassword) {
-      newErrors.confirmPassword = "Las contraseñas no coinciden";
+      newErrors.confirmPassword = t.validation.passwordsNoMatch;
     }
 
     setErrors(newErrors);
@@ -67,15 +69,13 @@ export default function AuthForm({
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-            <span className="text-xl">🎂</span>
+            <Cake className="h-6 w-6 text-primary-foreground" />
           </div>
           <CardTitle className="text-2xl">
-            {isLogin ? "Bienvenido de nuevo" : "Crear cuenta"}
+            {t.common.appName}
           </CardTitle>
           <CardDescription>
-            {isLogin
-              ? "Ingresa tus credenciales para acceder"
-              : "Registra tu cuenta para comenzar"}
+            {isLogin ? t.auth.login : t.auth.register}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -87,13 +87,13 @@ export default function AuthForm({
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t.auth.email}</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="email"
                   type="email"
-                  placeholder="tu@email.com"
+                  placeholder="your@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={`pl-10 ${errors.email ? "border-destructive" : ""}`}
@@ -106,7 +106,7 @@ export default function AuthForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
+              <Label htmlFor="password">{t.auth.password}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -140,7 +140,7 @@ export default function AuthForm({
 
             {!isLogin && (
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirmar Contraseña</Label>
+                <Label htmlFor="confirmPassword">{t.auth.confirmPassword}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -170,19 +170,19 @@ export default function AuthForm({
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {isLogin ? "Ingresando..." : "Registrando..."}
+                  {t.common.loading}
                 </>
               ) : isLogin ? (
-                "Iniciar Sesión"
+                t.auth.loginButton
               ) : (
-                "Crear Cuenta"
+                t.auth.registerButton
               )}
             </Button>
           </form>
 
           <div className="mt-6 text-center text-sm">
             <span className="text-muted-foreground">
-              {isLogin ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?"}
+              {isLogin ? t.auth.noAccount : t.auth.hasAccount}
             </span>{" "}
             <button
               type="button"
@@ -190,7 +190,7 @@ export default function AuthForm({
               className="font-medium text-primary hover:underline"
               data-testid="button-switch-mode"
             >
-              {isLogin ? "Regístrate" : "Inicia sesión"}
+              {isLogin ? t.auth.register : t.auth.login}
             </button>
           </div>
         </CardContent>

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { useLanguage } from "@/lib/i18n";
 
 interface EmailSettingsProps {
   initialEmail?: string;
@@ -49,6 +50,7 @@ export default function EmailSettings({
   onSave,
   isLoading = false,
 }: EmailSettingsProps) {
+  const { t } = useLanguage();
   const [email, setEmail] = useState(initialEmail);
   const [enabled, setEnabled] = useState(initialEnabled);
   const [timing, setTiming] = useState<"same-day" | "day-before">(initialTiming);
@@ -65,10 +67,10 @@ export default function EmailSettings({
 
   const validateEmail = (email: string) => {
     if (!email.trim()) {
-      return "El email es requerido";
+      return t.emailSettings.destinationEmail + " required";
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return "Email inválido";
+      return "Invalid email";
     }
     return "";
   };
@@ -86,24 +88,17 @@ export default function EmailSettings({
     return { value: `${h}:00`, label: `${h}:00` };
   });
 
-  const getTimingDescription = () => {
-    if (timing === "same-day") {
-      return `Recibirás el email el mismo día del cumpleaños a las ${hour}`;
-    }
-    return `Recibirás el email un día antes del cumpleaños a las ${hour}`;
-  };
-
   return (
     <Card>
       <CardHeader className="pb-4">
         <CardTitle className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-lg">
             <Mail className="h-5 w-5 text-primary" />
-            Configuración de Email
+            {t.emailSettings.title}
           </div>
           <div className="flex items-center gap-2">
             <Label htmlFor="email-enabled" className="text-sm font-normal text-muted-foreground">
-              {enabled ? "Activado" : "Desactivado"}
+              {enabled ? t.emailSettings.enableReminders : t.emailSettings.enableReminders}
             </Label>
             <Switch
               id="email-enabled"
@@ -113,16 +108,17 @@ export default function EmailSettings({
             />
           </div>
         </CardTitle>
+        <p className="text-sm text-muted-foreground">{t.emailSettings.description}</p>
       </CardHeader>
       <CardContent className={`space-y-6 ${!enabled ? "opacity-50 pointer-events-none" : ""}`}>
         <div className="space-y-2">
-          <Label htmlFor="reminder-email">Email de recordatorio</Label>
+          <Label htmlFor="reminder-email">{t.emailSettings.destinationEmail}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="reminder-email"
               type="email"
-              placeholder="tu@email.com"
+              placeholder="your@email.com"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
@@ -135,9 +131,6 @@ export default function EmailSettings({
           {emailError && (
             <p className="text-xs text-destructive">{emailError}</p>
           )}
-          <p className="text-xs text-muted-foreground">
-            Los recordatorios se enviarán a esta dirección
-          </p>
         </div>
 
         <Separator />
@@ -145,7 +138,7 @@ export default function EmailSettings({
         <div className="space-y-3">
           <Label className="flex items-center gap-2">
             <Bell className="h-4 w-4" />
-            ¿Cuándo recibir el recordatorio?
+            {t.emailSettings.timing}
           </Label>
           <RadioGroup
             value={timing}
@@ -155,19 +148,13 @@ export default function EmailSettings({
             <div className="flex items-center space-x-3 rounded-lg border border-border p-3 hover-elevate cursor-pointer">
               <RadioGroupItem value="same-day" id="same-day" data-testid="radio-same-day" />
               <Label htmlFor="same-day" className="flex-1 cursor-pointer">
-                <span className="font-medium">El mismo día</span>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Recibe el recordatorio el día del cumpleaños
-                </p>
+                <span className="font-medium">{t.emailSettings.sameDay}</span>
               </Label>
             </div>
             <div className="flex items-center space-x-3 rounded-lg border border-border p-3 hover-elevate cursor-pointer">
               <RadioGroupItem value="day-before" id="day-before" data-testid="radio-day-before" />
               <Label htmlFor="day-before" className="flex-1 cursor-pointer">
-                <span className="font-medium">Un día antes</span>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Recibe el recordatorio con anticipación para preparar un regalo
-                </p>
+                <span className="font-medium">{t.emailSettings.dayBefore}</span>
               </Label>
             </div>
           </RadioGroup>
@@ -176,11 +163,11 @@ export default function EmailSettings({
         <div className="space-y-2">
           <Label htmlFor="reminder-hour" className="flex items-center gap-2">
             <Clock className="h-4 w-4" />
-            Hora del recordatorio
+            {t.emailSettings.hour}
           </Label>
           <Select value={hour} onValueChange={setHour}>
             <SelectTrigger id="reminder-hour" className="w-full" data-testid="select-hour">
-              <SelectValue placeholder="Selecciona una hora" />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {hours.map((h) => (
@@ -190,7 +177,6 @@ export default function EmailSettings({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">{getTimingDescription()}</p>
         </div>
 
         <Separator />
@@ -204,7 +190,7 @@ export default function EmailSettings({
           >
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4 text-primary" />
-              <span className="font-medium">Vista previa del email</span>
+              <span className="font-medium">{t.emailSettings.preview}</span>
             </div>
             {showPreview ? (
               <ChevronUp className="h-4 w-4 text-muted-foreground" />
@@ -216,9 +202,9 @@ export default function EmailSettings({
           {showPreview && (
             <div className="overflow-hidden rounded-lg border border-border bg-card">
               <div className="border-b border-border bg-muted/30 px-4 py-2">
-                <p className="text-xs text-muted-foreground">De: Recordatorio de Cumpleaños</p>
-                <p className="text-xs text-muted-foreground">Para: {email || "tu@email.com"}</p>
-                <p className="text-sm font-medium mt-1">Asunto: Recordatorio de cumpleaños</p>
+                <p className="text-xs text-muted-foreground">From: Birthday Reminder</p>
+                <p className="text-xs text-muted-foreground">To: {email || "your@email.com"}</p>
+                <p className="text-sm font-medium mt-1">{t.emailSettings.previewSubject}: Birthday Reminder</p>
               </div>
               <div className="p-4 space-y-4">
                 <div className="flex items-center gap-3">
@@ -226,26 +212,13 @@ export default function EmailSettings({
                     <Cake className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg">¡Hoy es un día especial!</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {timing === "same-day" ? "Hoy" : "Mañana"} es el cumpleaños de:
-                    </p>
+                    <h3 className="font-semibold text-lg">{t.birthdays.todayIsTheDay}</h3>
                   </div>
                 </div>
 
                 <div className="rounded-lg bg-primary/5 border border-primary/20 p-4">
-                  <p className="text-xl font-bold text-primary">María García</p>
-                  <p className="text-sm text-muted-foreground">Cumple 30 años</p>
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  No olvides felicitarle y hacerle saber lo especial que es.
-                </p>
-
-                <div className="pt-4 border-t border-border">
-                  <p className="text-xs text-muted-foreground text-center">
-                    Este email fue enviado automáticamente por tu aplicación de Recordatorio de Cumpleaños
-                  </p>
+                  <p className="text-xl font-bold text-primary">Maria Garcia</p>
+                  <p className="text-sm text-muted-foreground">{t.birthdays.turnsYears} 30</p>
                 </div>
               </div>
             </div>
@@ -261,12 +234,12 @@ export default function EmailSettings({
           {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Guardando...
+              {t.common.loading}
             </>
           ) : (
             <>
               <Save className="mr-2 h-4 w-4" />
-              Guardar configuración
+              {t.emailSettings.saveButton}
             </>
           )}
         </Button>
