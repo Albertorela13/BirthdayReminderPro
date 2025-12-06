@@ -20,6 +20,25 @@ interface AddBirthdayFormProps {
   showCard?: boolean;
 }
 
+const formatDateInput = (value: string): string => {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+};
+
+const parseDisplayToISO = (display: string): string | null => {
+  const digits = display.replace(/\D/g, "");
+  if (digits.length !== 8) return null;
+  const day = parseInt(digits.slice(0, 2), 10);
+  const month = parseInt(digits.slice(2, 4), 10);
+  const year = parseInt(digits.slice(4, 8), 10);
+  if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
+    return null;
+  }
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
+
 export default function AddBirthdayForm({
   onSubmit,
   isLoading = false,
@@ -27,17 +46,27 @@ export default function AddBirthdayForm({
 }: AddBirthdayFormProps) {
   const { t } = useLanguage();
   const [name, setName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
+  const [dateDisplay, setDateDisplay] = useState("");
   const [tag, setTag] = useState<BirthdayTag>("other");
   const [errors, setErrors] = useState<{ name?: string; birthDate?: string }>({});
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatDateInput(e.target.value);
+    setDateDisplay(formatted);
+  };
 
   const validate = () => {
     const newErrors: { name?: string; birthDate?: string } = {};
     if (!name.trim()) {
       newErrors.name = t.validation.required;
     }
-    if (!birthDate) {
+    if (!dateDisplay) {
       newErrors.birthDate = t.validation.required;
+    } else {
+      const isoDate = parseDisplayToISO(dateDisplay);
+      if (!isoDate) {
+        newErrors.birthDate = t.validation.invalidDate;
+      }
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -46,11 +75,14 @@ export default function AddBirthdayForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validate()) {
-      onSubmit(name.trim(), birthDate, tag);
-      setName("");
-      setBirthDate("");
-      setTag("other");
-      setErrors({});
+      const isoDate = parseDisplayToISO(dateDisplay);
+      if (isoDate) {
+        onSubmit(name.trim(), isoDate, tag);
+        setName("");
+        setDateDisplay("");
+        setTag("other");
+        setErrors({});
+      }
     }
   };
 
@@ -89,9 +121,11 @@ export default function AddBirthdayForm({
         </Label>
         <Input
           id="birthDate"
-          type="date"
-          value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
+          type="tel"
+          inputMode="numeric"
+          placeholder="dd/mm/yyyy"
+          value={dateDisplay}
+          onChange={handleDateChange}
           className={errors.birthDate ? "border-destructive" : ""}
           data-testid="input-birthdate"
         />

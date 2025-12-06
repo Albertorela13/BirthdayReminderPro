@@ -47,6 +47,33 @@ interface EditBirthdayDialogProps {
   onDelete: (id: number) => Promise<void>;
 }
 
+const formatDateInput = (value: string): string => {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+};
+
+const parseDisplayToISO = (display: string): string | null => {
+  const digits = display.replace(/\D/g, "");
+  if (digits.length !== 8) return null;
+  const day = parseInt(digits.slice(0, 2), 10);
+  const month = parseInt(digits.slice(2, 4), 10);
+  const year = parseInt(digits.slice(4, 8), 10);
+  if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100) {
+    return null;
+  }
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
+
+const parseISOToDisplay = (iso: string): string => {
+  if (!iso) return "";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return "";
+  const [year, month, day] = parts;
+  return `${day}/${month}/${year}`;
+};
+
 export default function EditBirthdayDialog({
   birthday,
   open,
@@ -56,26 +83,40 @@ export default function EditBirthdayDialog({
 }: EditBirthdayDialogProps) {
   const { t } = useLanguage();
   const [name, setName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
+  const [dateDisplay, setDateDisplay] = useState("");
   const [tag, setTag] = useState<BirthdayTag>("other");
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   useEffect(() => {
     if (birthday) {
       setName(birthday.name);
-      setBirthDate(birthday.birthDate);
+      setDateDisplay(parseISOToDisplay(birthday.birthDate));
       setTag(birthday.tag);
+      setDateError(null);
     }
   }, [birthday]);
 
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatDateInput(e.target.value);
+    setDateDisplay(formatted);
+    setDateError(null);
+  };
+
   const handleSave = async () => {
-    if (!birthday || !name.trim() || !birthDate) return;
+    if (!birthday || !name.trim()) return;
+    
+    const isoDate = parseDisplayToISO(dateDisplay);
+    if (!isoDate) {
+      setDateError(t.validation.invalidDate);
+      return;
+    }
 
     setIsSaving(true);
     try {
-      await onSave(birthday.id, name.trim(), birthDate, tag);
+      await onSave(birthday.id, name.trim(), isoDate, tag);
       onOpenChange(false);
     } finally {
       setIsSaving(false);
@@ -135,11 +176,17 @@ export default function EditBirthdayDialog({
               </Label>
               <Input
                 id="edit-date"
-                type="date"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
+                type="tel"
+                inputMode="numeric"
+                placeholder="dd/mm/yyyy"
+                value={dateDisplay}
+                onChange={handleDateChange}
+                className={dateError ? "border-destructive" : ""}
                 data-testid="input-edit-date"
               />
+              {dateError && (
+                <p className="text-xs text-destructive">{dateError}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -185,7 +232,7 @@ export default function EditBirthdayDialog({
               <Button
                 type="button"
                 onClick={handleSave}
-                disabled={!name.trim() || !birthDate || isSaving || isDeleting}
+                disabled={!name.trim() || !dateDisplay || isSaving || isDeleting}
                 data-testid="button-save-contact"
               >
                 {isSaving ? t.common.loading : t.common.save}

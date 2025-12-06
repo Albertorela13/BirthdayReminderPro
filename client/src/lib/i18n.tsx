@@ -25,6 +25,7 @@ interface Translations {
     invalidEmail: string;
     minChars: string;
     passwordsNoMatch: string;
+    invalidDate: string;
   };
   auth: {
     login: string;
@@ -139,6 +140,7 @@ const translations: Record<Language, Translations> = {
       invalidEmail: "Email inválido",
       minChars: "Mínimo 6 caracteres",
       passwordsNoMatch: "Las contraseñas no coinciden",
+      invalidDate: "Fecha inválida (ddmmaaaa)",
     },
     auth: {
       login: "Iniciar sesión",
@@ -251,6 +253,7 @@ const translations: Record<Language, Translations> = {
       invalidEmail: "Invalid email",
       minChars: "Minimum 6 characters",
       passwordsNoMatch: "Passwords do not match",
+      invalidDate: "Invalid date (ddmmyyyy)",
     },
     auth: {
       login: "Log in",
