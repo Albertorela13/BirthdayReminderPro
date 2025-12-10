@@ -110,6 +110,14 @@ This is a full-stack birthday reminder application built with React (frontend), 
 - bcryptjs for password hashing
 - SESSION_SECRET environment variable required
 
+**Admin Authorization**
+- Users have `isAdmin` boolean field (default: false)
+- Admin-only endpoints protected by `requireAdmin` middleware (returns 403 for non-admin)
+- Admin endpoints: `/api/admin/users`, `/api/admin/email-logs`, `/api/admin/upcoming-reminders`
+- Frontend hides admin link for non-admin users
+- Frontend route protection shows 404 for non-admin accessing /admin
+- To make a user admin: `UPDATE users SET is_admin = true WHERE email = 'user@example.com'`
+
 ### External Dependencies
 
 **Database & ORM**
@@ -136,7 +144,13 @@ This is a full-stack birthday reminder application built with React (frontend), 
 - nanoid for unique ID generation
 
 **Email Notifications**
-- nodemailer dependency included (not yet implemented)
+- **nodemailer** configured with Ethereal for development testing (captures emails without delivery)
+- Production-ready with configurable SMTP (Resend, SendGrid, etc.) via environment variables
+- Email templates support Spanish/English with HTML formatting
+- `email_logs` table tracks all sent emails with status, messageId, and errors
+- **reminderService** evaluates upcoming birthdays based on user preferences
+- Debug endpoint `/api/debug/send-reminder` for testing (returns Ethereal preview URL)
+- Cron endpoint `/api/cron/process-reminders` for scheduled reminder processing
 - Email settings UI complete with timing and notification preferences
 
 **Development Tools**
