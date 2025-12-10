@@ -33,7 +33,7 @@ import { useLanguage } from "@/lib/i18n";
 export type BirthdayTag = "family" | "friends" | "work" | "other";
 
 interface Birthday {
-  id: number;
+  id: string;
   name: string;
   birthDate: string;
   tag: BirthdayTag;
@@ -43,8 +43,8 @@ interface EditBirthdayDialogProps {
   birthday: Birthday | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (id: number, name: string, birthDate: string, tag: BirthdayTag) => Promise<void>;
-  onDelete: (id: number) => Promise<void>;
+  onSave: (id: string, name: string, birthDate: string, tag: BirthdayTag) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
 }
 
 const formatDateInput = (value: string): string => {

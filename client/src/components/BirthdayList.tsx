@@ -14,7 +14,7 @@ import EmptyState from "./EmptyState";
 import { useLanguage } from "@/lib/i18n";
 
 interface Birthday {
-  id: number;
+  id: string;
   name: string;
   birthDate: string;
   tag: BirthdayTag;
@@ -22,7 +22,7 @@ interface Birthday {
 
 interface BirthdayListProps {
   birthdays: Birthday[];
-  onCardClick: (id: number) => void;
+  onCardClick: (id: string) => void;
   onAddClick?: () => void;
 }
 

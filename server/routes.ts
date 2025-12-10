@@ -99,6 +99,7 @@ export async function registerRoutes(
       const user = await storage.createUser(parsed.data);
       req.login(user, (err) => {
         if (err) {
+          console.error("Login after registration error:", err);
           return res.status(500).json({ message: "Login failed after registration" });
         }
         const { password, ...safeUser } = user;

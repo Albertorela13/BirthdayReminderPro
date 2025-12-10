@@ -6,7 +6,9 @@ This is a full-stack birthday reminder application built with React (frontend), 
 
 ## User Preferences
 
-Preferred communication style: Simple, everyday language.
+- Preferred communication style: Simple, everyday language (Spanish preferred)
+- Language: Spanish as default UI language
+- Date format: dd/mm/yyyy for display and input
 
 ## System Architecture
 
@@ -20,13 +22,14 @@ Preferred communication style: Simple, everyday language.
 **UI Component System**
 - **shadcn/ui** component library (New York style variant) with Radix UI primitives
 - **Tailwind CSS** for utility-first styling with custom design tokens
-- **CSS Variables** for theming support (light/dark mode)
+- **CSS Variables** for theming support (dark mode default)
 - Components are aliased via `@/components` path mapping
 
 **State Management**
 - **TanStack Query (React Query)** for server state management and data fetching
 - Local component state with React hooks for UI state
 - Custom language context provider for internationalization (Spanish/English)
+- Custom hooks: `useAuth`, `useBirthdays`, `useSettings`
 
 **Design System**
 - Custom color system with HSL-based CSS variables
@@ -40,7 +43,7 @@ Preferred communication style: Simple, everyday language.
 - Add/edit birthday forms with validation
 - Excel import functionality for bulk birthday uploads
 - Email settings configuration for notification preferences
-- Authentication system (login/register)
+- Authentication system (login/register) with session-based auth
 - Toast notifications for user feedback
 - Multi-language support (Spanish/English)
 
@@ -50,7 +53,7 @@ Preferred communication style: Simple, everyday language.
 - **Express.js** with TypeScript for API endpoints
 - Custom middleware for request logging with timestamps
 - Static file serving for production builds
-- Session-based authentication (infrastructure in place)
+- Session-based authentication with Passport.js
 
 **Development vs Production**
 - Development mode uses Vite middleware for HMR
@@ -65,39 +68,47 @@ Preferred communication style: Simple, everyday language.
 **API Structure**
 - Routes prefixed with `/api`
 - Storage interface abstraction for data operations
-- Currently implements in-memory storage (`MemStorage`) as a placeholder
-- Designed to be swapped with database-backed storage implementation
+- Implements `DatabaseStorage` class using Drizzle ORM
 
 **Storage Layer**
 - Interface-based design (`IStorage`) for flexibility
-- Methods for user CRUD operations (getUser, getUserByUsername, createUser)
-- Ready to integrate with Drizzle ORM for PostgreSQL persistence
+- Methods for user CRUD operations (getUser, getUserByEmail, createUser)
+- Methods for birthday CRUD (getBirthdaysByUserId, createBirthday, updateBirthday, deleteBirthday)
+- Integrated with Drizzle ORM for PostgreSQL persistence
 
 ### Data Storage
 
 **Database Setup**
 - **Drizzle ORM** configured for PostgreSQL dialect
-- **Neon Database** serverless driver (`@neondatabase/serverless`)
+- **Neon Database** serverless driver (`@neondatabase/serverless`) with HTTP transport
 - Migration files stored in `./migrations` directory
 - Schema defined in `shared/schema.ts`
 
 **Schema Design**
-- **Users table**: Basic user authentication with username/password
-- Uses `gen_random_uuid()` for primary keys
+- **Users table**: email, password (hashed with bcrypt), notification settings
+- **Birthdays table**: userId (FK), name, birthDate, tag (enum: family/friends/work/other)
+- Uses `gen_random_uuid()` for primary keys (UUID strings)
 - Zod integration via `drizzle-zod` for runtime validation
 - Shared schema between client and server via `@shared` alias
 
 **Database Connection**
 - Connection configured via `DATABASE_URL` environment variable
+- Uses `drizzle({ client: sql, schema })` pattern for proper Neon HTTP driver integration
 - Drizzle Kit configured for schema push (`db:push` script)
+
+**Known Issues - Neon HTTP Driver**
+- The Neon HTTP driver has a known bug where empty query results cause `TypeError: Cannot read properties of null (reading 'map')`
+- Workaround: Wrap queries in try-catch and handle the specific error, falling back to re-fetching data
+- Affects `.returning()` calls and empty `.select()` results
 
 ### Authentication & Authorization
 
 **Authentication Strategy**
-- Infrastructure includes Passport.js and express-session dependencies
-- Session store options: `connect-pg-simple` (PostgreSQL) or `memorystore` (development)
-- JWT support available via `jsonwebtoken` dependency
-- Currently mock authentication in frontend - ready for backend implementation
+- Passport.js with LocalStrategy for email/password authentication
+- express-session for session management
+- MemoryStore for development (consider connect-pg-simple for production)
+- bcryptjs for password hashing
+- SESSION_SECRET environment variable required
 
 ### External Dependencies
 

@@ -2,21 +2,17 @@ import { useState, useCallback } from "react";
 import Header from "@/components/Header";
 import EmailSettings, { EmailSettingsData } from "@/components/EmailSettings";
 import Toast, { ToastType } from "@/components/Toast";
+import { useAuth } from "@/hooks/useAuth";
+import { useSettings } from "@/hooks/useSettings";
+import { Loader2 } from "lucide-react";
 
 interface EmailSettingsPageProps {
   userEmail: string;
-  onLogout: () => void;
-  onSaveSettings: (settings: EmailSettingsData) => Promise<void>;
-  currentSettings?: EmailSettingsData;
 }
 
-export default function EmailSettingsPage({
-  userEmail,
-  onLogout,
-  onSaveSettings,
-  currentSettings,
-}: EmailSettingsPageProps) {
-  const [isLoading, setIsLoading] = useState(false);
+export default function EmailSettingsPage({ userEmail }: EmailSettingsPageProps) {
+  const { logout } = useAuth();
+  const { settings, isLoading: settingsLoading, updateSettings, isUpdating } = useSettings();
   const [toasts, setToasts] = useState<
     { id: number; message: string; type: ToastType }[]
   >([]);
@@ -30,30 +26,52 @@ export default function EmailSettingsPage({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleSave = async (settings: EmailSettingsData) => {
-    setIsLoading(true);
+  const handleLogout = async () => {
     try {
-      await onSaveSettings(settings);
-      showToast("Configuración de email guardada correctamente", "success");
-    } catch {
-      showToast("Error al guardar la configuración", "error");
-    } finally {
-      setIsLoading(false);
+      await logout();
+    } catch (err) {
+      console.error("Logout failed:", err);
     }
   };
 
+  const handleSave = async (data: EmailSettingsData) => {
+    try {
+      await updateSettings({
+        notificationEmail: data.email,
+        reminderDays: data.timing === "same-day" ? "0" : "1",
+        reminderTime: data.hour,
+      });
+      showToast("Configuración de email guardada correctamente", "success");
+    } catch {
+      showToast("Error al guardar la configuración", "error");
+    }
+  };
+
+  if (settingsLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header userEmail={userEmail} onLogout={handleLogout} />
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  const timing: "same-day" | "day-before" = settings?.reminderDays === "0" ? "same-day" : "day-before";
+
   return (
     <div className="min-h-screen bg-background">
-      <Header userEmail={userEmail} onLogout={onLogout} />
+      <Header userEmail={userEmail} onLogout={handleLogout} />
 
       <main className="mx-auto max-w-xl px-4 py-8 md:px-8">
         <EmailSettings
-          initialEmail={currentSettings?.email || userEmail}
-          initialEnabled={currentSettings?.enabled}
-          initialTiming={currentSettings?.timing}
-          initialHour={currentSettings?.hour}
+          initialEmail={settings?.notificationEmail || userEmail}
+          initialEnabled={true}
+          initialTiming={timing}
+          initialHour={settings?.reminderTime || "09:00"}
           onSave={handleSave}
-          isLoading={isLoading}
+          isLoading={isUpdating}
         />
       </main>
 

@@ -1,39 +1,30 @@
 import { useState } from "react";
 import AuthForm from "@/components/AuthForm";
+import { useAuth } from "@/hooks/useAuth";
 
-interface AuthPageProps {
-  onLogin: (email: string) => void;
-}
-
-export default function AuthPage({ onLogin }: AuthPageProps) {
+export default function AuthPage() {
+  const { login, register, loginPending, registerPending } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   const handleSubmit = async (email: string, password: string) => {
-    setIsLoading(true);
     setError(undefined);
-
-    // todo: replace with actual API call
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    if (mode === "login") {
-      // Simulate login - in real app, this would validate credentials
-      if (email && password.length >= 6) {
-        onLogin(email);
+    try {
+      if (mode === "login") {
+        await login({ email, password });
       } else {
-        setError("Credenciales inválidas");
+        await register({ email, password });
       }
-    } else {
-      // Simulate registration
-      if (email && password.length >= 6) {
-        onLogin(email);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Error";
+      if (message.includes("401") || message.includes("Invalid")) {
+        setError("Credenciales inválidas");
+      } else if (message.includes("400") || message.includes("already")) {
+        setError("Este email ya está registrado");
       } else {
-        setError("Error al crear la cuenta");
+        setError(mode === "login" ? "Error al iniciar sesión" : "Error al crear la cuenta");
       }
     }
-
-    setIsLoading(false);
   };
 
   const handleSwitchMode = () => {
@@ -46,7 +37,7 @@ export default function AuthPage({ onLogin }: AuthPageProps) {
       mode={mode}
       onSubmit={handleSubmit}
       onSwitchMode={handleSwitchMode}
-      isLoading={isLoading}
+      isLoading={mode === "login" ? loginPending : registerPending}
       error={error}
     />
   );

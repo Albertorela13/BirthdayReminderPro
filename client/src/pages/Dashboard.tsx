@@ -3,32 +3,21 @@ import Header from "@/components/Header";
 import BirthdayList from "@/components/BirthdayList";
 import EditBirthdayDialog from "@/components/EditBirthdayDialog";
 import Toast, { ToastType } from "@/components/Toast";
-import { BirthdayTag } from "@/components/BirthdayCard";
 import { useLanguage } from "@/lib/i18n";
-
-interface Birthday {
-  id: number;
-  name: string;
-  birthDate: string;
-  tag: BirthdayTag;
-}
+import { useAuth } from "@/hooks/useAuth";
+import { useBirthdays, Birthday } from "@/hooks/useBirthdays";
+import { Loader2 } from "lucide-react";
+import type { BirthdayTag } from "@shared/schema";
 
 interface DashboardProps {
   userEmail: string;
-  onLogout: () => void;
-  birthdays: Birthday[];
-  onUpdateBirthday: (id: number, name: string, birthDate: string, tag: BirthdayTag) => Promise<void>;
-  onDeleteBirthday: (id: number) => Promise<void>;
 }
 
-export default function Dashboard({
-  userEmail,
-  onLogout,
-  birthdays,
-  onUpdateBirthday,
-  onDeleteBirthday,
-}: DashboardProps) {
+export default function Dashboard({ userEmail }: DashboardProps) {
   const { t } = useLanguage();
+  const { logout } = useAuth();
+  const { birthdays, isLoading, updateBirthday, deleteBirthday } = useBirthdays();
+  
   const [editDialog, setEditDialog] = useState<{
     open: boolean;
     birthday: Birthday | null;
@@ -46,44 +35,75 @@ export default function Dashboard({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleCardClick = (id: number) => {
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
+
+  const handleCardClick = (id: string) => {
     const birthday = birthdays.find((b) => b.id === id);
     if (birthday) {
       setEditDialog({ open: true, birthday });
     }
   };
 
-  const handleSave = async (id: number, name: string, birthDate: string, tag: BirthdayTag) => {
+  const handleSave = async (id: string, name: string, birthDate: string, tag: BirthdayTag) => {
     try {
-      await onUpdateBirthday(id, name, birthDate, tag);
+      await updateBirthday({ id, name, birthDate, tag });
       showToast(t.editDialog.updateSuccess, "success");
+      setEditDialog({ open: false, birthday: null });
     } catch {
       showToast("Error", "error");
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
-      await onDeleteBirthday(id);
+      await deleteBirthday(id);
       showToast(t.editDialog.deleteSuccess, "success");
+      setEditDialog({ open: false, birthday: null });
     } catch {
       showToast("Error", "error");
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header userEmail={userEmail} onLogout={handleLogout} />
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  const birthdaysForList = birthdays.map(b => ({
+    ...b,
+    id: b.id,
+  }));
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userEmail={userEmail} onLogout={onLogout} />
+      <Header userEmail={userEmail} onLogout={handleLogout} />
 
       <main className="mx-auto max-w-4xl px-4 py-8 md:px-8">
         <BirthdayList
-          birthdays={birthdays}
+          birthdays={birthdaysForList}
           onCardClick={handleCardClick}
         />
       </main>
 
       <EditBirthdayDialog
-        birthday={editDialog.birthday}
+        birthday={editDialog.birthday ? {
+          id: editDialog.birthday.id,
+          name: editDialog.birthday.name,
+          birthDate: editDialog.birthday.birthDate,
+          tag: editDialog.birthday.tag,
+        } : null}
         open={editDialog.open}
         onOpenChange={(open) =>
           setEditDialog((prev) => ({ ...prev, open }))

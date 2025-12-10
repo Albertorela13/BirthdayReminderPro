@@ -6,11 +6,11 @@ import { useLanguage } from "@/lib/i18n";
 export type BirthdayTag = "family" | "friends" | "work" | "other";
 
 interface BirthdayCardProps {
-  id: number;
+  id: string;
   name: string;
   birthDate: string;
   tag: BirthdayTag;
-  onClick: (id: number) => void;
+  onClick: (id: string) => void;
 }
 
 function getDaysUntilBirthday(birthDate: string): number {

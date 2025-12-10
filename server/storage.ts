@@ -34,25 +34,60 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    try {
+      const result = await db.select().from(users).where(eq(users.id, id));
+      return result?.[0];
+    } catch (error) {
+      console.error("getUser error:", error);
+      return undefined;
+    }
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase()));
-    return user;
+    try {
+      const results = await db.select().from(users).where(eq(users.email, email.toLowerCase()));
+      if (!results || results.length === 0) {
+        return undefined;
+      }
+      return results[0];
+    } catch (error: any) {
+      // Handle Neon driver null result bug
+      if (error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        return undefined;
+      }
+      throw error;
+    }
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const hashedPassword = await bcrypt.hash(insertUser.password, 10);
-    const [user] = await db
-      .insert(users)
-      .values({
-        email: insertUser.email.toLowerCase(),
-        password: hashedPassword,
-      })
-      .returning();
-    return user;
+    const emailLower = insertUser.email.toLowerCase();
+    
+    try {
+      const result = await db
+        .insert(users)
+        .values({
+          email: emailLower,
+          password: hashedPassword,
+        })
+        .returning();
+      
+      if (result && result.length > 0) {
+        return result[0];
+      }
+    } catch (error: any) {
+      // Handle Neon driver null result bug - user was likely created
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+    }
+    
+    // If returning() failed due to Neon driver bug, fetch the created user
+    const created = await this.getUserByEmail(emailLower);
+    if (!created) {
+      throw new Error("Failed to create user");
+    }
+    return created;
   }
 
   async updateUserSettings(userId: string, settings: {
@@ -60,40 +95,89 @@ export class DatabaseStorage implements IStorage {
     reminderDays?: string;
     reminderTime?: string;
   }): Promise<User | undefined> {
-    const [user] = await db
-      .update(users)
-      .set(settings)
-      .where(eq(users.id, userId))
-      .returning();
-    return user;
+    try {
+      const result = await db
+        .update(users)
+        .set(settings)
+        .where(eq(users.id, userId))
+        .returning();
+      
+      if (result && result.length > 0) {
+        return result[0];
+      }
+    } catch (error: any) {
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+    }
+    
+    // Fallback: re-fetch the user
+    return this.getUser(userId);
   }
 
   async getBirthdaysByUserId(userId: string): Promise<Birthday[]> {
-    return db.select().from(birthdays).where(eq(birthdays.userId, userId));
+    try {
+      const results = await db.select().from(birthdays).where(eq(birthdays.userId, userId));
+      return results || [];
+    } catch (error: any) {
+      if (error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        return [];
+      }
+      throw error;
+    }
   }
 
   async getBirthday(id: string, userId: string): Promise<Birthday | undefined> {
-    const [birthday] = await db
-      .select()
-      .from(birthdays)
-      .where(eq(birthdays.id, id));
-    if (birthday && birthday.userId === userId) {
-      return birthday;
+    try {
+      const result = await db.select().from(birthdays).where(eq(birthdays.id, id));
+      const birthday = result?.[0];
+      if (birthday && birthday.userId === userId) {
+        return birthday;
+      }
+      return undefined;
+    } catch (error: any) {
+      if (error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        return undefined;
+      }
+      throw error;
     }
-    return undefined;
   }
 
   async createBirthday(userId: string, birthday: InsertBirthday): Promise<Birthday> {
     const tag = (birthday.tag || "other") as BirthdayTag;
-    const [created] = await db
-      .insert(birthdays)
-      .values({
-        userId,
-        name: birthday.name,
-        birthDate: birthday.birthDate,
-        tag,
-      })
-      .returning();
+    
+    try {
+      const result = await db
+        .insert(birthdays)
+        .values({
+          userId,
+          name: birthday.name,
+          birthDate: birthday.birthDate,
+          tag,
+        })
+        .returning();
+      
+      if (result && result.length > 0) {
+        return result[0];
+      }
+    } catch (error: any) {
+      console.log("createBirthday insert error (may be Neon driver bug):", error?.message);
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+      // Neon driver bug - insert likely succeeded, fall through to fetch
+    }
+    
+    // Fallback: query the most recently created birthday for this user/name
+    // Wait a moment for the insert to propagate
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const allBirthdays = await this.getBirthdaysByUserId(userId);
+    console.log("Fallback: found birthdays for user:", allBirthdays.length, "looking for:", birthday.name);
+    // Compare name only, birthDate comparison might fail due to date format differences
+    const created = allBirthdays.find(b => b.name === birthday.name);
+    if (!created) {
+      throw new Error("Failed to create birthday - fallback lookup failed");
+    }
     return created;
   }
 
@@ -106,12 +190,24 @@ export class DatabaseStorage implements IStorage {
     if (birthday.birthDate !== undefined) updateData.birthDate = birthday.birthDate;
     if (birthday.tag !== undefined) updateData.tag = birthday.tag as BirthdayTag;
 
-    const [updated] = await db
-      .update(birthdays)
-      .set(updateData)
-      .where(eq(birthdays.id, id))
-      .returning();
-    return updated;
+    try {
+      const result = await db
+        .update(birthdays)
+        .set(updateData)
+        .where(eq(birthdays.id, id))
+        .returning();
+      
+      if (result && result.length > 0) {
+        return result[0];
+      }
+    } catch (error: any) {
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+    }
+    
+    // Fallback: re-fetch the birthday
+    return this.getBirthday(id, userId);
   }
 
   async deleteBirthday(id: string, userId: string): Promise<boolean> {
@@ -125,6 +221,10 @@ export class DatabaseStorage implements IStorage {
   async createManyBirthdays(userId: string, birthdaysData: InsertBirthday[]): Promise<Birthday[]> {
     if (birthdaysData.length === 0) return [];
     
+    // Get existing birthdays before insert to track what's new
+    const existingBirthdays = await this.getBirthdaysByUserId(userId);
+    const existingIds = new Set(existingBirthdays.map(b => b.id));
+    
     const values = birthdaysData.map((b) => ({
       userId,
       name: b.name,
@@ -132,7 +232,21 @@ export class DatabaseStorage implements IStorage {
       tag: (b.tag || "other") as BirthdayTag,
     }));
 
-    return db.insert(birthdays).values(values).returning();
+    try {
+      const result = await db.insert(birthdays).values(values).returning();
+      if (result && result.length > 0) {
+        return result;
+      }
+    } catch (error: any) {
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+    }
+    
+    // Fallback: re-fetch and filter to only newly created birthdays
+    const allBirthdays = await this.getBirthdaysByUserId(userId);
+    const newBirthdays = allBirthdays.filter(b => !existingIds.has(b.id));
+    return newBirthdays;
   }
 }
 

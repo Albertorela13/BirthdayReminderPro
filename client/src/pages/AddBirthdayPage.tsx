@@ -7,26 +7,20 @@ import Toast, { ToastType } from "@/components/Toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserPlus, FileSpreadsheet } from "lucide-react";
-import { BirthdayTag } from "@/components/BirthdayCard";
 import { useLanguage } from "@/lib/i18n";
+import { useAuth } from "@/hooks/useAuth";
+import { useBirthdays } from "@/hooks/useBirthdays";
+import type { BirthdayTag } from "@shared/schema";
 
 interface AddBirthdayPageProps {
   userEmail: string;
-  onLogout: () => void;
-  onAddBirthday: (name: string, birthDate: string, tag: BirthdayTag) => Promise<void>;
-  onImportExcel: (file: File) => Promise<number>;
 }
 
-export default function AddBirthdayPage({
-  userEmail,
-  onLogout,
-  onAddBirthday,
-  onImportExcel,
-}: AddBirthdayPageProps) {
+export default function AddBirthdayPage({ userEmail }: AddBirthdayPageProps) {
   const { t } = useLanguage();
+  const { logout } = useAuth();
+  const { createBirthday, importBirthdays, isCreating, isImporting } = useBirthdays();
   const [, setLocation] = useLocation();
-  const [isAddingBirthday, setIsAddingBirthday] = useState(false);
-  const [isImporting, setIsImporting] = useState(false);
   const [toasts, setToasts] = useState<
     { id: number; message: string; type: ToastType }[]
   >([]);
@@ -40,35 +34,72 @@ export default function AddBirthdayPage({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const handleAddBirthday = async (name: string, birthDate: string, tag: BirthdayTag) => {
-    setIsAddingBirthday(true);
+  const handleLogout = async () => {
     try {
-      await onAddBirthday(name, birthDate, tag);
+      await logout();
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
+
+  const handleAddBirthday = async (name: string, birthDate: string, tag: BirthdayTag) => {
+    try {
+      await createBirthday({ name, birthDate, tag });
       showToast(t.addBirthday.addedSuccess, "success");
       setTimeout(() => setLocation("/"), 1500);
     } catch {
       showToast("Error", "error");
-    } finally {
-      setIsAddingBirthday(false);
     }
   };
 
   const handleImportExcel = async (file: File) => {
-    setIsImporting(true);
     try {
-      const count = await onImportExcel(file);
-      showToast(`${count} ${t.import.contactsImported}`, "success");
+      const text = await file.text();
+      const lines = text.split("\n").filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        showToast("El archivo está vacío o no tiene datos", "error");
+        return;
+      }
+
+      const birthdaysData: Array<{ name: string; birthDate: string; tag: BirthdayTag }> = [];
+      
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(",").map(v => v.trim().replace(/"/g, ""));
+        if (values.length >= 2) {
+          const name = values[0];
+          let birthDate = values[1];
+          const tag = (values[2] as BirthdayTag) || "other";
+          
+          if (birthDate.includes("/")) {
+            const parts = birthDate.split("/");
+            if (parts.length === 3) {
+              birthDate = `${parts[2]}-${parts[1].padStart(2, "0")}-${parts[0].padStart(2, "0")}`;
+            }
+          }
+          
+          if (name && birthDate) {
+            birthdaysData.push({ name, birthDate, tag });
+          }
+        }
+      }
+
+      if (birthdaysData.length === 0) {
+        showToast("No se encontraron datos válidos", "error");
+        return;
+      }
+
+      const result = await importBirthdays(birthdaysData);
+      showToast(`${result.count} ${t.import.contactsImported}`, "success");
       setTimeout(() => setLocation("/"), 1500);
     } catch {
-      showToast("Error", "error");
-    } finally {
-      setIsImporting(false);
+      showToast("Error al importar", "error");
     }
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userEmail={userEmail} onLogout={onLogout} />
+      <Header userEmail={userEmail} onLogout={handleLogout} />
 
       <main className="mx-auto max-w-xl px-4 py-8 md:px-8">
         <Card>
@@ -91,7 +122,7 @@ export default function AddBirthdayPage({
               <TabsContent value="manual" className="mt-0">
                 <AddBirthdayForm
                   onSubmit={handleAddBirthday}
-                  isLoading={isAddingBirthday}
+                  isLoading={isCreating}
                   showCard={false}
                 />
               </TabsContent>
