@@ -114,7 +114,7 @@ export default function AdminPage({ userEmail }: AdminPageProps) {
   if (usersLoading || logsLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <Header userEmail={userEmail} onLogout={handleLogout} />
+        <Header userEmail={userEmail} onLogout={handleLogout} isAdmin={true} />
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>

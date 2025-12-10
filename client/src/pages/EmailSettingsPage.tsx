@@ -8,9 +8,10 @@ import { Loader2 } from "lucide-react";
 
 interface EmailSettingsPageProps {
   userEmail: string;
+  isAdmin?: boolean;
 }
 
-export default function EmailSettingsPage({ userEmail }: EmailSettingsPageProps) {
+export default function EmailSettingsPage({ userEmail, isAdmin }: EmailSettingsPageProps) {
   const { logout } = useAuth();
   const { settings, isLoading: settingsLoading, updateSettings, isUpdating } = useSettings();
   const [toasts, setToasts] = useState<
@@ -50,7 +51,7 @@ export default function EmailSettingsPage({ userEmail }: EmailSettingsPageProps)
   if (settingsLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <Header userEmail={userEmail} onLogout={handleLogout} />
+        <Header userEmail={userEmail} onLogout={handleLogout} isAdmin={isAdmin} />
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>

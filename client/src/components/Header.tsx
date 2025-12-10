@@ -15,6 +15,7 @@ import { useLanguage, Language } from "@/lib/i18n";
 interface HeaderProps {
   userEmail: string;
   onLogout: () => void;
+  isAdmin?: boolean;
 }
 
 function getInitials(email: string): string {
@@ -25,7 +26,7 @@ function getInitials(email: string): string {
   return name.toUpperCase();
 }
 
-export default function Header({ userEmail, onLogout }: HeaderProps) {
+export default function Header({ userEmail, onLogout, isAdmin }: HeaderProps) {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
@@ -34,7 +35,7 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
   const navItems = [
     { href: "/add", label: t.header.addBirthday, icon: Plus },
     { href: "/email", label: t.header.emailSettings, icon: Mail },
-    { href: "/admin", label: language === "es" ? "Admin" : "Admin", icon: Settings },
+    ...(isAdmin ? [{ href: "/admin", label: language === "es" ? "Admin" : "Admin", icon: Settings }] : []),
   ];
 
   const isActive = (path: string) => location === path;

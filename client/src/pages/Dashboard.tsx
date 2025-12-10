@@ -11,9 +11,10 @@ import type { BirthdayTag } from "@shared/schema";
 
 interface DashboardProps {
   userEmail: string;
+  isAdmin?: boolean;
 }
 
-export default function Dashboard({ userEmail }: DashboardProps) {
+export default function Dashboard({ userEmail, isAdmin }: DashboardProps) {
   const { t } = useLanguage();
   const { logout } = useAuth();
   const { birthdays, isLoading, updateBirthday, deleteBirthday } = useBirthdays();
@@ -73,7 +74,7 @@ export default function Dashboard({ userEmail }: DashboardProps) {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <Header userEmail={userEmail} onLogout={handleLogout} />
+        <Header userEmail={userEmail} onLogout={handleLogout} isAdmin={isAdmin} />
         <div className="flex items-center justify-center py-20">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -88,7 +89,7 @@ export default function Dashboard({ userEmail }: DashboardProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userEmail={userEmail} onLogout={handleLogout} />
+      <Header userEmail={userEmail} onLogout={handleLogout} isAdmin={isAdmin} />
 
       <main className="mx-auto max-w-4xl px-4 py-8 md:px-8">
         <BirthdayList

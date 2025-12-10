@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, date, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, date, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -10,6 +10,7 @@ export const users = pgTable("users", {
   notificationEmail: text("notification_email"),
   reminderDays: text("reminder_days").default("1,7"),
   reminderTime: text("reminder_time").default("09:00"),
+  isAdmin: boolean("is_admin").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

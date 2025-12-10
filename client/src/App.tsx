@@ -28,19 +28,25 @@ function AppContent() {
     return <AuthPage />;
   }
 
+  const isAdmin = user.isAdmin ?? false;
+
   return (
     <Switch>
       <Route path="/">
-        <Dashboard userEmail={user.email} />
+        <Dashboard userEmail={user.email} isAdmin={isAdmin} />
       </Route>
       <Route path="/add">
-        <AddBirthdayPage userEmail={user.email} />
+        <AddBirthdayPage userEmail={user.email} isAdmin={isAdmin} />
       </Route>
       <Route path="/email">
-        <EmailSettingsPage userEmail={user.email} />
+        <EmailSettingsPage userEmail={user.email} isAdmin={isAdmin} />
       </Route>
       <Route path="/admin">
-        <AdminPage userEmail={user.email} />
+        {isAdmin ? (
+          <AdminPage userEmail={user.email} />
+        ) : (
+          <NotFound />
+        )}
       </Route>
       <Route component={NotFound} />
     </Switch>

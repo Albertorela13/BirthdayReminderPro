@@ -7,6 +7,7 @@ interface User {
   notificationEmail: string | null;
   reminderDays: string | null;
   reminderTime: string | null;
+  isAdmin: boolean | null;
 }
 
 export function useAuth() {

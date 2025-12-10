@@ -14,9 +14,10 @@ import type { BirthdayTag } from "@shared/schema";
 
 interface AddBirthdayPageProps {
   userEmail: string;
+  isAdmin?: boolean;
 }
 
-export default function AddBirthdayPage({ userEmail }: AddBirthdayPageProps) {
+export default function AddBirthdayPage({ userEmail, isAdmin }: AddBirthdayPageProps) {
   const { t } = useLanguage();
   const { logout } = useAuth();
   const { createBirthday, importBirthdays, isCreating, isImporting } = useBirthdays();
@@ -99,7 +100,7 @@ export default function AddBirthdayPage({ userEmail }: AddBirthdayPageProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header userEmail={userEmail} onLogout={handleLogout} />
+      <Header userEmail={userEmail} onLogout={handleLogout} isAdmin={isAdmin} />
 
       <main className="mx-auto max-w-xl px-4 py-8 md:px-8">
         <Card>

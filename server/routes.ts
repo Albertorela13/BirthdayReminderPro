@@ -27,6 +27,18 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
   res.status(401).json({ message: "Unauthorized" });
 }
 
+// Admin middleware
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  const user = req.user as User;
+  if (!user.isAdmin) {
+    return res.status(403).json({ message: "Forbidden - Admin access required" });
+  }
+  return next();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -292,8 +304,8 @@ export async function registerRoutes(
     }
   });
 
-  // Admin routes - View all users and email logs
-  app.get("/api/admin/users", requireAuth, async (req, res) => {
+  // Admin routes - View all users and email logs (requires admin)
+  app.get("/api/admin/users", requireAdmin, async (req, res) => {
     try {
       const users = await storage.getAllUsers();
       const usersWithStats = await Promise.all(users.map(async (user) => {
@@ -315,7 +327,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/admin/email-logs", requireAuth, async (req, res) => {
+  app.get("/api/admin/email-logs", requireAdmin, async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 100;
       const logs = await storage.getAllEmailLogs(limit);
@@ -326,7 +338,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/admin/upcoming-reminders", requireAuth, async (req, res) => {
+  app.get("/api/admin/upcoming-reminders", requireAdmin, async (req, res) => {
     try {
       const usersWithBirthdays = await findUsersWithUpcomingBirthdays();
       const summary = usersWithBirthdays.map(({ user, birthdays }) => ({
