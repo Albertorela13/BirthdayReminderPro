@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Menu, X, Plus, Mail, LogOut, Cake, Globe } from "lucide-react";
+import { Menu, X, Plus, Mail, LogOut, Cake, Globe, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,6 +34,7 @@ export default function Header({ userEmail, onLogout }: HeaderProps) {
   const navItems = [
     { href: "/add", label: t.header.addBirthday, icon: Plus },
     { href: "/email", label: t.header.emailSettings, icon: Mail },
+    { href: "/admin", label: language === "es" ? "Admin" : "Admin", icon: Settings },
   ];
 
   const isActive = (path: string) => location === path;

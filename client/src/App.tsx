@@ -8,6 +8,7 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import AddBirthdayPage from "@/pages/AddBirthdayPage";
 import EmailSettingsPage from "@/pages/EmailSettingsPage";
+import AdminPage from "@/pages/AdminPage";
 import AuthPage from "@/pages/Auth";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader2 } from "lucide-react";
@@ -37,6 +38,9 @@ function AppContent() {
       </Route>
       <Route path="/email">
         <EmailSettingsPage userEmail={user.email} />
+      </Route>
+      <Route path="/admin">
+        <AdminPage userEmail={user.email} />
       </Route>
       <Route component={NotFound} />
     </Switch>

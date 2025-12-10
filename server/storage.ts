@@ -1,14 +1,18 @@
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { db } from "./db";
 import {
   users,
   birthdays,
+  emailLogs,
   type User,
   type InsertUser,
   type Birthday,
   type InsertBirthday,
   type UpdateBirthday,
   type BirthdayTag,
+  type EmailLog,
+  type InsertEmailLog,
+  type EmailStatus,
 } from "@shared/schema";
 import bcrypt from "bcryptjs";
 
@@ -30,6 +34,15 @@ export interface IStorage {
   updateBirthday(id: string, userId: string, birthday: UpdateBirthday): Promise<Birthday | undefined>;
   deleteBirthday(id: string, userId: string): Promise<boolean>;
   createManyBirthdays(userId: string, birthdaysData: InsertBirthday[]): Promise<Birthday[]>;
+
+  // Email log methods
+  createEmailLog(log: InsertEmailLog): Promise<EmailLog>;
+  getEmailLogsByUserId(userId: string, limit?: number): Promise<EmailLog[]>;
+  getAllEmailLogs(limit?: number): Promise<EmailLog[]>;
+  updateEmailLogStatus(id: string, status: EmailStatus, errorMessage?: string): Promise<EmailLog | undefined>;
+  
+  // Admin methods
+  getAllUsers(): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -247,6 +260,106 @@ export class DatabaseStorage implements IStorage {
     const allBirthdays = await this.getBirthdaysByUserId(userId);
     const newBirthdays = allBirthdays.filter(b => !existingIds.has(b.id));
     return newBirthdays;
+  }
+
+  // Email log methods
+  async createEmailLog(log: InsertEmailLog): Promise<EmailLog> {
+    try {
+      const status: EmailStatus = (log.status as EmailStatus) || "pending";
+      const result = await db.insert(emailLogs).values({
+        userId: log.userId,
+        recipientEmail: log.recipientEmail,
+        subject: log.subject,
+        status,
+        messageId: log.messageId || null,
+        errorMessage: log.errorMessage || null,
+        birthdayIds: log.birthdayIds || null,
+      }).returning();
+      if (result && result.length > 0) {
+        return result[0];
+      }
+    } catch (error: any) {
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+    }
+    
+    // Fallback: fetch the most recent log for this user
+    const logs = await this.getEmailLogsByUserId(log.userId, 1);
+    if (logs.length > 0) {
+      return logs[0];
+    }
+    throw new Error("Failed to create email log");
+  }
+
+  async getEmailLogsByUserId(userId: string, limit: number = 50): Promise<EmailLog[]> {
+    try {
+      const results = await db
+        .select()
+        .from(emailLogs)
+        .where(eq(emailLogs.userId, userId))
+        .orderBy(desc(emailLogs.sentAt))
+        .limit(limit);
+      return results || [];
+    } catch (error: any) {
+      if (error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        return [];
+      }
+      throw error;
+    }
+  }
+
+  async getAllEmailLogs(limit: number = 100): Promise<EmailLog[]> {
+    try {
+      const results = await db
+        .select()
+        .from(emailLogs)
+        .orderBy(desc(emailLogs.sentAt))
+        .limit(limit);
+      return results || [];
+    } catch (error: any) {
+      if (error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        return [];
+      }
+      throw error;
+    }
+  }
+
+  async updateEmailLogStatus(id: string, status: EmailStatus, errorMessage?: string): Promise<EmailLog | undefined> {
+    try {
+      const updateData: { status: EmailStatus; errorMessage?: string } = { status };
+      if (errorMessage) {
+        updateData.errorMessage = errorMessage;
+      }
+      
+      const result = await db
+        .update(emailLogs)
+        .set(updateData)
+        .where(eq(emailLogs.id, id))
+        .returning();
+      
+      if (result && result.length > 0) {
+        return result[0];
+      }
+    } catch (error: any) {
+      if (!error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        throw error;
+      }
+    }
+    return undefined;
+  }
+
+  // Admin methods
+  async getAllUsers(): Promise<User[]> {
+    try {
+      const results = await db.select().from(users).orderBy(desc(users.createdAt));
+      return results || [];
+    } catch (error: any) {
+      if (error?.message?.includes("Cannot read properties of null (reading 'map')")) {
+        return [];
+      }
+      throw error;
+    }
   }
 }
 

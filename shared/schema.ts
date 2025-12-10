@@ -43,3 +43,30 @@ export const updateBirthdaySchema = insertBirthdaySchema.partial();
 export type InsertBirthday = z.infer<typeof insertBirthdaySchema>;
 export type UpdateBirthday = z.infer<typeof updateBirthdaySchema>;
 export type Birthday = typeof birthdays.$inferSelect;
+
+export type EmailStatus = "pending" | "sent" | "failed" | "delivered" | "bounced";
+
+export const emailLogs = pgTable("email_logs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recipientEmail: text("recipient_email").notNull(),
+  subject: text("subject").notNull(),
+  status: text("status").$type<EmailStatus>().notNull().default("pending"),
+  messageId: text("message_id"),
+  errorMessage: text("error_message"),
+  birthdayIds: text("birthday_ids"),
+  sentAt: timestamp("sent_at").defaultNow(),
+});
+
+export const insertEmailLogSchema = createInsertSchema(emailLogs).pick({
+  userId: true,
+  recipientEmail: true,
+  subject: true,
+  status: true,
+  messageId: true,
+  errorMessage: true,
+  birthdayIds: true,
+});
+
+export type InsertEmailLog = z.infer<typeof insertEmailLogSchema>;
+export type EmailLog = typeof emailLogs.$inferSelect;

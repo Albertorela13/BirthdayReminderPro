@@ -8,6 +8,8 @@ import { storage } from "./storage";
 import { insertUserSchema, insertBirthdaySchema, updateBirthdaySchema, type User } from "@shared/schema";
 import { z } from "zod";
 import MemoryStore from "memorystore";
+import { sendTestReminder, processAllReminders, findUsersWithUpcomingBirthdays } from "./lib/reminderService";
+import { emailService } from "./lib/emailService";
 
 const SessionStore = MemoryStore(session);
 
@@ -263,6 +265,126 @@ export async function registerRoutes(
       console.error("Error updating settings:", error);
       res.status(500).json({ message: "Failed to update settings" });
     }
+  });
+
+  // Debug/Test endpoint - Send test reminder for logged in user
+  app.post("/api/debug/send-reminder", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const language = (req.body.language as "es" | "en") || "es";
+      
+      const result = await sendTestReminder(user.id, language);
+      
+      res.json({
+        success: result.emailSent,
+        message: result.emailSent 
+          ? (language === "es" ? "Email de prueba enviado" : "Test email sent")
+          : (language === "es" ? "Error al enviar email" : "Failed to send email"),
+        previewUrl: result.previewUrl,
+        birthdaysIncluded: result.birthdays,
+        error: result.error,
+        etherealMode: emailService.isUsingEthereal(),
+        etherealCredentials: emailService.isUsingEthereal() ? emailService.getEtherealCredentials() : undefined,
+      });
+    } catch (error: any) {
+      console.error("Debug send-reminder error:", error);
+      res.status(500).json({ message: "Failed to send test reminder", error: error.message });
+    }
+  });
+
+  // Admin routes - View all users and email logs
+  app.get("/api/admin/users", requireAuth, async (req, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      const usersWithStats = await Promise.all(users.map(async (user) => {
+        const birthdays = await storage.getBirthdaysByUserId(user.id);
+        const emailLogs = await storage.getEmailLogsByUserId(user.id, 10);
+        const { password, ...safeUser } = user;
+        return {
+          ...safeUser,
+          birthdaysCount: birthdays.length,
+          recentEmails: emailLogs.length,
+          lastEmailStatus: emailLogs[0]?.status || null,
+          lastEmailSent: emailLogs[0]?.sentAt || null,
+        };
+      }));
+      res.json(usersWithStats);
+    } catch (error) {
+      console.error("Admin users error:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/admin/email-logs", requireAuth, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 100;
+      const logs = await storage.getAllEmailLogs(limit);
+      res.json(logs);
+    } catch (error) {
+      console.error("Admin email-logs error:", error);
+      res.status(500).json({ message: "Failed to fetch email logs" });
+    }
+  });
+
+  app.get("/api/admin/upcoming-reminders", requireAuth, async (req, res) => {
+    try {
+      const usersWithBirthdays = await findUsersWithUpcomingBirthdays();
+      const summary = usersWithBirthdays.map(({ user, birthdays }) => ({
+        userId: user.id,
+        userEmail: user.notificationEmail || user.email,
+        reminderDays: user.reminderDays,
+        reminderTime: user.reminderTime,
+        upcomingBirthdays: birthdays.map(b => ({
+          name: b.name,
+          tag: b.tag,
+          daysUntil: b.daysUntil,
+        })),
+      }));
+      res.json(summary);
+    } catch (error) {
+      console.error("Admin upcoming-reminders error:", error);
+      res.status(500).json({ message: "Failed to fetch upcoming reminders" });
+    }
+  });
+
+  // Cron endpoint - Process all reminders (to be called by external cron service)
+  app.post("/api/cron/process-reminders", async (req, res) => {
+    try {
+      const cronSecret = req.headers["x-cron-secret"];
+      const expectedSecret = process.env.CRON_SECRET;
+      
+      if (expectedSecret && cronSecret !== expectedSecret) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const language = (req.body.language as "es" | "en") || "es";
+      const results = await processAllReminders(language);
+      
+      const summary = {
+        processedAt: new Date().toISOString(),
+        totalUsers: results.length,
+        emailsSent: results.filter(r => r.emailSent).length,
+        emailsFailed: results.filter(r => !r.emailSent).length,
+        details: results,
+      };
+
+      console.log("[Cron] Process reminders complete:", summary.totalUsers, "users,", summary.emailsSent, "sent");
+      res.json(summary);
+    } catch (error: any) {
+      console.error("Cron process-reminders error:", error);
+      res.status(500).json({ message: "Failed to process reminders", error: error.message });
+    }
+  });
+
+  // Email service status
+  app.get("/api/email/status", requireAuth, async (req, res) => {
+    res.json({
+      mode: emailService.isUsingEthereal() ? "test" : "production",
+      ethereal: emailService.isUsingEthereal() ? emailService.getEtherealCredentials() : null,
+      message: emailService.isUsingEthereal() 
+        ? "Using Ethereal for testing. Emails are captured but not delivered."
+        : "Using production SMTP. Emails will be delivered.",
+    });
   });
 
   return httpServer;
