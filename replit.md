@@ -4,6 +4,17 @@
 
 This is a full-stack birthday reminder application built with React (frontend), Express (backend), and PostgreSQL (database via Drizzle ORM). The application helps users track and manage birthdays for friends, family, and colleagues, with email notification capabilities. It features a modern, dark-mode interface inspired by productivity tools like Linear and Notion, using shadcn/ui components built on Radix UI primitives.
 
+## Documentation
+
+For detailed documentation, see the following guides in the `docs/` folder:
+
+| Document | Audience | Description |
+|----------|----------|-------------|
+| [Developer Guide](docs/DEVELOPER_GUIDE.md) | Developers | Technical documentation covering architecture, database schema, authentication, and how to add new features |
+| [Product Guide](docs/PRODUCT_GUIDE.md) | Product Managers | Feature overview, user flows, business logic, and roadmap considerations |
+| [API Reference](docs/API_REFERENCE.md) | Developers | Complete API endpoint documentation with request/response examples |
+| [Design Guidelines](design_guidelines.md) | Designers/Developers | UI/UX specifications, typography, colors, and component patterns |
+
 ## User Preferences
 
 - Preferred communication style: Simple, everyday language (Spanish preferred)
