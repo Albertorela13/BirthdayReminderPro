@@ -51,6 +51,7 @@ export async function registerRoutes(
       saveUninitialized: false,
       cookie: {
         secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
         maxAge: 24 * 60 * 60 * 1000 * 7, // 7 days
       },
       store: new SessionStore({
@@ -111,13 +112,20 @@ export async function registerRoutes(
       }
 
       const user = await storage.createUser(parsed.data);
-      req.login(user, (err) => {
-        if (err) {
-          console.error("Login after registration error:", err);
-          return res.status(500).json({ message: "Login failed after registration" });
-        }
-        const { password, ...safeUser } = user;
-        return res.status(201).json(safeUser);
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error("Session login timed out"));
+        }, 5000);
+        req.login(user, (err) => {
+          clearTimeout(timeout);
+          if (err) {
+            reject(err);
+          } else {
+            const { password, ...safeUser } = user;
+            res.status(201).json(safeUser);
+            resolve();
+          }
+        });
       });
     } catch (error) {
       console.error("Registration error:", error);
